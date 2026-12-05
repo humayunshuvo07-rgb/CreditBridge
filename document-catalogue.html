@@ -23,7 +23,18 @@
     .doc-option input[disabled] {opacity:1;accent-color:#0187c8;cursor:not-allowed}
     .supporting-title {font-size:18px;line-height:1.4;margin:22px 0 12px;font-weight:700}
     .doc-page-actions {display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
-  </style>
+  
+    /* The coloured card denotes the category; file submission determines its status. */
+    .doc-option {display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:0;cursor:default;margin:16px 0;padding:16px 22px;line-height:1.55;text-align:left}
+    .doc-option input[hidden]{display:none!important}
+    .doc-option .doc-option-label{flex:1;min-width:0;text-align:left;font-size:15px;line-height:1.55;font-weight:650}
+    .doc-option-required{background:#e6f5ff;border-color:#0285c7}
+    .doc-option-optional{background:#fff;border-color:#cfdfe9}
+    .doc-option-optional.has-file{background:#e6f5ff;border-color:#0285c7}
+    .doc-option-optional .doc-option-label{white-space:nowrap}
+    .doc-option-required .doc-required-marker{margin-left:auto;flex-shrink:0;align-self:center}
+    @media(max-width:720px){.doc-option{padding:14px 16px}.doc-option .doc-option-label{font-size:14px}.doc-option-optional .doc-option-label{white-space:normal}}
+</style>
 </head>
 <body data-document-page="1">
   <!-- Shared navigation. -->
@@ -46,7 +57,7 @@
       <h2 class="supporting-title">Recognition is not possible without supporting documents! The following supporting documents are enclosed:</h2>
       <p class="doc-note">Grade sheet and course description are required. Upload at least one file for each. The other categories are optional.</p>
       <form id="documentStepForm">
-        <label class="doc-option"><input id="docChosen" type="checkbox"> Annotated module catalogue</label>
+        <div class="doc-option doc-option-optional"><input id="docChosen" type="checkbox" hidden tabindex="-1" aria-hidden="true" ><span class="doc-option-label">Annotated module catalogue</span></div>
         <div class="doc-upload">
           <label for="moduleCatalogueFiles">Choose document(s) (PDF, JPG, PNG, DOC or DOCX)</label>
           <input type="file" id="moduleCatalogueFiles" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" multiple>
