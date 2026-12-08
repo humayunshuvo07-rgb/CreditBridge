@@ -1,0 +1,14 @@
+/* Consistent profile details for the student dashboard and application first step. */
+.cb-profile-fields{margin:18px 0 24px;padding:22px;border:1px solid #d5e4ef;border-radius:12px;background:#f7fbff}
+.cb-profile-fields h2{margin:0 0 10px;font-size:1.25rem}
+.cb-profile-fields p{margin:0 0 15px;color:#516475}
+.cb-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.cb-profile-grid label{display:block;font-weight:600;margin:0 0 7px}
+.cb-profile-grid input{display:block;width:100%;padding:12px 14px;border:1px solid #b9cfde;border-radius:7px;background:white;font:inherit;box-sizing:border-box}
+.cb-profile-grid .cb-full-width{grid-column:1/-1}
+.cb-profile-link{color:#0879b8;font-weight:600;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.cb-student-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.cb-student-actions .btn{font-size:14px;padding:8px 13px}
+@media(max-width:600px){.cb-profile-grid{grid-template-columns:1fr}.cb-profile-fields{padding:16px}.cb-profile-grid .cb-full-width{grid-column:auto}}
+
+.cb-submitted-identity{padding:14px 18px;margin:18px 0;border:1px solid #d5e4ef;border-radius:10px;background:#f7fbff}.cb-submitted-identity p{margin:6px 0}
