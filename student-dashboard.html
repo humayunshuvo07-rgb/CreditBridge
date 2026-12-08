@@ -20,7 +20,9 @@
     <link rel="stylesheet" href="css/final-polish.css">
     <link rel="stylesheet" href="css/safety-ux.css">
     <link rel="stylesheet" href="css/dashboard-help.css">
+    <link rel="stylesheet" href="css/student-dashboard-search.css">
     <link rel="stylesheet" href="css/language.css"/>
+<link rel="stylesheet" href="css/student-profile.css">
 </head>
     <!-- Start content shown in the browser. -->
     <body>
@@ -135,6 +137,18 @@
                     <!-- End this layout container. -->
                     </div>
                     <!-- Create a styled content panel. -->
+                    <!-- Find submitted applications without changing the table or its actions. -->
+                    <div class="cb-student-search" role="search" aria-label="Search my applications">
+                        <label for="cbStudentApplicationSearch">Search my applications</label>
+                        <div class="cb-student-search-input-row">
+                            <input id="cbStudentApplicationSearch" type="search"
+                                   placeholder="Application number, course or status"
+                                   aria-controls="applicationsBody" autocomplete="off" />
+                            <button id="cbStudentApplicationSearchClear" class="btn secondary" type="button" hidden>Clear</button>
+                        </div>
+                        <p id="cbStudentApplicationSearchCount" class="muted small" role="status" aria-live="polite"></p>
+                    </div>
+                    <p id="cbStudentApplicationSearchEmpty" class="cb-student-search-empty" role="status" hidden>No matching applications found.</p>
                     <div class="panel table-wrap">
                         <!-- Create the table element. -->
                         <table>
@@ -247,6 +261,7 @@
     <script src="js/safety-ux.js"></script>
     <script src="js/language.js"></script>
     <script src="js/dashboard-help.js"></script>
+    <script src="js/student-dashboard-search.js"></script>
 </body>
 <!-- Close the HTML document. -->
 </html>
