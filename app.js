@@ -5,8 +5,8 @@ function getDB(){
     function freshDB(){
         const fresh={users:[
             {id:1,username:'shuvo07',firstName:'Shuvo',lastName:'',name:'Shuvo',number:'',email:'shuvo07',password:'12345678',role:'student'},
-            {id:2,name:'Demo Lecturer',email:'lecturer',password:'123',role:'lecturer'},
-            {id:3,username:'admin',name:'CreditBridge Admin',email:'admin',password:'123',role:'admin'}
+            {id:2,name:'Demo Lecturer',email:'lecturer@demo.test',password:'123',role:'lecturer'},
+            {id:3,username:'admin',name:'CreditBridge Admin',email:'admin@demo.test',password:'123',role:'admin'}
         ],applications:[],nextUser:4,nextApplication:1};
         setDB(fresh);
         return fresh;
@@ -57,6 +57,24 @@ function user(){const id=Number(sessionStorage.getItem('creditbridge_uid'));retu
 function go(url){location.href=url;}
 function info(msg,good=false){const el=(document.getElementById('studentRegistration')?.classList.contains('hidden')===false ? document.getElementById('registrationMessage') : document.getElementById('message'));if(el){el.innerHTML='';const item=document.createElement('div');item.className='notice'+(good?' success':'');item.textContent=msg;el.appendChild(item);}}
 function safe(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+// Prefer complete first and last names, but support older saved application data.
+function studentFullName(student){
+    if (!student) return '';
+    const first=String(student.firstName||'').trim();
+    const last=String(student.lastName||'').trim();
+    const combined=[first,last].filter(Boolean).join(' ');
+    const legacy=String(student.name||'').trim();
+    return last ? combined : (legacy.includes(' ') ? legacy : (combined || legacy));
+}
+
+// Navigation displays the surname only; full names remain in application records.
+function studentNavLastName(student) {
+    const savedLastName = String(student?.lastName || '').trim();
+    if (savedLastName) return savedLastName;
+    // Older demo accounts may only have a combined name.
+    const oldName = studentFullName(student).trim();
+    return oldName ? oldName.split(/\s+/).slice(-1)[0] : (student?.username || 'My profile');
+}
 
 // Lecturer routing, derived from the "Lecturers" fields in the supplied THD module guides.
 // Names are identities for the local review queue; no email addresses are assumed.
@@ -489,6 +507,30 @@ function canLecturerReview(application, name = chosenReviewer()) {
 
 const current=user();
 if(current){document.getElementById('loginNav')?.classList.add('hidden');document.getElementById('logoutNav')?.classList.remove('hidden');}
+if (current && current.role === 'student') {
+    const label = studentNavLastName(current);
+    document.querySelectorAll('#signedInName').forEach(node => {
+        const link = document.createElement('a');
+        link.id = node.id;
+        link.href = 'student-profile.html';
+        link.className = 'cb-profile-link';
+        link.title = 'View or edit your first name, last name and matriculation number';
+        link.setAttribute('aria-label', 'Open student profile: ' + label);
+        link.textContent = label;
+        node.replaceWith(link);
+    });
+    // Older inline page scripts can overwrite the header text while loading.
+    // Restore the surname label after their scripts have run.
+    document.addEventListener('DOMContentLoaded', () => {
+        const updated = user();
+        if (!updated || updated.role !== 'student') return;
+        const label = studentNavLastName(updated);
+        document.querySelectorAll('a#signedInName[href="student-profile.html"]').forEach(link => {
+            link.textContent = label;
+            link.setAttribute('aria-label','Open student profile: ' + label);
+        });
+    });
+}
 document.getElementById('registerNav')?.classList.add('hidden');
 document.querySelectorAll('nav a[href="apply.html"]').forEach(link => {
     const allowed = Boolean(current && current.role === 'student');
@@ -575,7 +617,7 @@ function renderDashboard() {
 
     const db = getDB();
     const all = db.applications;
-    const fullName = [current.firstName, current.lastName].filter(Boolean).join(' ') || current.name || current.email;
+    const fullName = studentFullName(current) || current.email;
     document.getElementById('welcome').textContent = 'Welcome, ' + fullName + '.';
     document.getElementById('roleText').textContent = ({
         student: 'Student portal', lecturer: 'Lecturer review portal', admin: 'Examination board review portal'
@@ -711,7 +753,7 @@ function renderDashboard() {
         document.querySelector('thead tr').innerHTML = labels.map(label => `<th scope="col">${label}</th>`).join('');
         body.innerHTML = visible.length ? visible.map(a => {
             const owner = db.users.find(u => u.id === a.studentId);
-            const studentName = owner?.name || a.fullName || a.studentEmail || 'Student';
+            const studentName = studentFullName(owner) || a.fullName || a.studentEmail || 'Student';
             const progress = lecturerProgress(a);
             const canAct = actionable(a);
             const url = current.role === 'lecturer' ? 'lecturer-review.html' : 'exam-board.html';
@@ -752,9 +794,9 @@ function renderApplicationDetails() {
     const owner = db.users.find(u => u.id === application.studentId);
     details.innerHTML = `
         <p><b>Application:</b> #${application.id}</p>
-        <p><b>Student:</b> ${safe(owner?.name || application.fullName)}</p>
+        <p><b>Student:</b> ${safe(studentFullName(owner) || application.fullName)}</p>
         <p><b>Matriculation number:</b> ${safe(owner?.number || application.matriculationNumber)}</p>
-        <p><b>Email:</b> ${safe(owner?.email || application.studentEmail)}</p>
+        <p><b>Username:</b> ${safe(owner?.username || application.studentUsername || (application.studentEmail && !String(application.studentEmail).includes('@') ? application.studentEmail : 'Not provided'))}</p>
         <p><b>Programme:</b> ${safe(application.program)}</p>
         <p><b>Original course:</b> ${safe(application.originalCourse)}</p>
         <p><b>Institution:</b> ${safe(application.institution)}</p>
