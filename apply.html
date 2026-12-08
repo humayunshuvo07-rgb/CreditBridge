@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="css/final-polish.css">
     <link rel="stylesheet" href="css/safety-ux.css">
     <link rel="stylesheet" href="css/language.css"/>
+<link rel="stylesheet" href="css/student-profile.css">
 </head>
     <!-- Start content shown in the browser. -->
     <body data-wizard-step="1">
@@ -120,6 +121,16 @@
                         </p>
                         <!-- Start the universityStepForm form. -->
                         <form id="universityStepForm">
+<section class="cb-profile-fields" aria-label="Student personal information">
+  <h2>Student personal information</h2>
+  <p>First name, last name and matriculation number are required. Your full name will appear on the submitted application.</p>
+  <div class="cb-profile-grid">
+    <div><label for="profileFirstName">First name *</label><input id="profileFirstName" type="text" autocomplete="given-name" maxlength="80" required></div>
+    <div><label for="profileLastName">Last name *</label><input id="profileLastName" type="text" autocomplete="family-name" maxlength="80" required></div>
+    <div><label for="profileMatriculation">Matriculation number *</label><input id="profileMatriculation" type="text" maxlength="30" autocomplete="off" required></div>
+  </div>
+  <p id="studentProfileMessage" role="status" hidden></p>
+</section>
                             <!-- Group a label and form field. -->
                             <div class="field">
                                 <!-- Label the university where the earlier examination was completed field. -->
@@ -308,6 +319,7 @@
         <!-- Shared improvements: form help, progress, module search, and accessibility. -->
     <script src="js/ui-enhancements.js"></script>
     <!-- Shared multi-module, draft, and decision workflow. -->
+    <script src="js/student-profile.js"></script>
     <script src="js/workflow.js"></script>
     <!-- Shared frontend controls and application management. -->
     <script src="js/frontend-completion.js"></script>
