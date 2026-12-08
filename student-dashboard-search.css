@@ -1,0 +1,45 @@
+/* Student-only live search for the applications table. */
+.cb-student-search {
+    background: #f7fbfe;
+    border: 1px solid #d6e5ef;
+    border-radius: 9px;
+    padding: 18px 22px 14px;
+    margin: 18px 0 16px;
+}
+.cb-student-search label {
+    display: block;
+    margin-bottom: 9px;
+    font-weight: 700;
+    color: #233947;
+}
+.cb-student-search-input-row {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+}
+.cb-student-search input[type="search"] {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 46px;
+    background: #fff;
+}
+.cb-student-search button {
+    flex: 0 0 auto;
+    min-height: 46px;
+    white-space: nowrap;
+}
+.cb-student-search p { margin: 8px 0 0; }
+.cb-student-search-empty {
+    margin: 0 0 16px;
+    padding: 16px;
+    border: 1px dashed #b6d2e3;
+    border-radius: 8px;
+    background: #f7fbfe;
+    color: #33536a;
+    text-align: center;
+}
+@media (max-width: 540px) {
+    .cb-student-search { padding: 15px; }
+    .cb-student-search-input-row { gap: 8px; }
+    .cb-student-search button { padding: 10px 12px; }
+}

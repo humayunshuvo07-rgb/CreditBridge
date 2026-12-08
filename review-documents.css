@@ -1,0 +1,76 @@
+/* Supporting documents in the application review: one clear card per upload category. */
+.cb-review-documents .cb-document-summary-note {
+  color: #536b7d;
+  line-height: 1.55;
+  margin: 13px 0 18px;
+  font-size: 14px;
+}
+.cb-review-document-list { display: grid; gap: 12px; }
+.cb-review-document-card {
+  padding: 16px 18px;
+  border: 1px solid #cfdfeb;
+  background: #fbfdff;
+  border-radius: 9px;
+  min-width: 0;
+}
+.cb-review-document-heading,
+.cb-review-document-identity { display: flex; gap: 13px; align-items: flex-start; }
+.cb-review-document-heading { justify-content: space-between; }
+.cb-review-document-identity { min-width: 0; flex: 1; }
+.cb-review-document-number {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #e7f3fa; color: #006c9e; border-radius: 8px;
+  width: 30px; height: 30px; font-size: 14px; font-weight: 750; flex-shrink: 0;
+}
+.cb-review-document-title { min-width: 0; padding-top: 2px; }
+.cb-review-document-title strong { display: block; color: #17364b; font-size: 15px; line-height: 1.45; }
+.cb-review-document-description { color: #526a7c; margin: 5px 0 0; font-size: 12px; line-height: 1.5; }
+.cb-review-requirement {
+  flex-shrink: 0; border-radius: 30px; padding: 6px 11px;
+  font-size: 11px; font-weight: 750; line-height: 1.25;
+}
+.cb-review-requirement.is-required { background: #e4f2fe; color: #006c9e; }
+.cb-review-requirement.is-optional { background: #eef2f6; color: #627586; }
+.cb-review-document-uploads { margin: 13px 0 0 43px; }
+.cb-review-file-heading { color: #4a6374; font-weight: 650; font-size: 12px; margin-bottom: 7px; }
+.cb-review-file-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.cb-review-file-list li {
+  border: 1px solid #d5e5ee; border-radius: 6px; background: #f0f8fc;
+  padding: 8px 11px 8px 33px; position: relative; font-size: 13px;
+  color: #173a53; line-height: 1.4; overflow-wrap: anywhere;
+}
+.cb-review-file-list li::before { content: '▤'; color: #087cad; position: absolute; left: 12px; top: 7px; }
+.cb-review-empty { margin: 10px 0 0 43px; color: #607789; font-size: 13px; }
+.cb-review-empty.is-missing { color: #a72c38; font-weight: 650; }
+.cb-review-document-extra { margin: 12px 0 0 43px; padding-top: 10px; border-top: 1px solid #e0e9ef; }
+.cb-review-document-extra strong { color: #455e70; font-size: 12px; }
+.cb-review-document-extra p { font-size: 13px; margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+/* Compact document summary for individual modules in a multi-module application. */
+.cb-module-document-summary { display: grid; gap: 6px; margin: 12px 0; }
+.cb-module-document-line { font-size: 13px; display: grid; gap: 3px; }
+.cb-module-document-line strong { color: #3f627a; }
+.cb-module-document-line span { overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .cb-review-document-card { padding: 13px 12px; }
+  .cb-review-document-heading { gap: 7px; }
+  .cb-review-requirement { padding: 5px 8px; }
+  .cb-review-document-uploads, .cb-review-document-extra, .cb-review-empty { margin-left: 0; }
+}
+
+/* Each uploaded file has a compact, keyboard-accessible Download action. */
+.cb-review-file-row { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+.cb-review-file-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.cb-review-download {
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: 0 0 auto; border: 1px solid #087cab; background: #fff; color: #006c9e;
+  border-radius: 6px; min-height: 34px; padding: 5px 12px;
+  font-size: 12px; font-weight: 700; line-height: 1.3; text-decoration: none;
+}
+.cb-review-download:hover:not(.is-unavailable),
+.cb-review-download:focus-visible:not(.is-unavailable) { background: #e5f4fb; outline-offset: 3px; }
+.cb-review-download.is-unavailable { color: #708191; background: #f3f5f7; border-color: #d3dee6; cursor: not-allowed; }
+.cb-module-document-summary .cb-review-file-list { margin-top: 4px; }
+@media (max-width: 460px) {
+  .cb-review-file-row { flex-wrap: wrap; }
+  .cb-review-download { margin-left: auto; }
+}
