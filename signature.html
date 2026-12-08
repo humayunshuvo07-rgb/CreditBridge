@@ -107,24 +107,12 @@
                         </div>
                         <!-- Display a section heading. -->
                         <h1 class="wizard-step-title" id="signatureHeading" tabindex="-1">
-                            <!-- Visible page text: Date and student signature -->
-                            Date and student signature
+                            <!-- Visible page text: Student signature -->
+                            Student signature
                         <!-- End the section heading. -->
                         </h1>
                         <!-- Start the signatureForm form. -->
                         <form id="signatureForm">
-                            <!-- Group a label and form field. -->
-                            <div class="field">
-                                <!-- Label the student signature date field. -->
-                                <label for="studentSignatureDate">
-                                    <!-- Visible page text: Date -->
-                                    Date
-                                <!-- End the form label. -->
-                                </label>
-                                <!-- Provide an input for student signature date. -->
-                                <input id="studentSignatureDate" name="studentSignatureDate" required="" type="date"/>
-                            <!-- End this layout container. -->
-                            </div>
                             <!-- Group a label and form field. -->
                             <div class="field signature-upload">
                                 <!-- Label the signed document field. -->
@@ -271,17 +259,13 @@
                 // Finish this code block or expression.
                 };
                 // PAGE LOGIC START
-                // Step 8: Validate the date and signature before submitting.
-                // Declare a value used by this page.
-                const date = byId('studentSignatureDate');
+                // Step 8: Validate the signature before submitting.
                 // Declare a value used by this page.
                 const file = byId('studentSignatureFile');
                 // Declare a value used by this page.
                 const preview = byId('signatureFilePreview');
                 // Declare a value used by this page.
                 const clear = byId('clearSignatureFile');
-                // Read or update a form selection.
-                date.value = draft.studentSignatureDate || '';
                 // Declare a value used by this page.
                 const isValidFile = chosen => {
                     // Check a condition before continuing.
@@ -315,7 +299,6 @@
                     // Run the next part of this page's behaviour.
                     event.preventDefault();
                     // Check a condition before continuing.
-                    if (!date.value) { date.reportValidity(); return; }
                     // Declare a value used by this page.
                     const chosen = file.files[0];
                     // Check a condition before continuing.
@@ -386,7 +369,7 @@
                         // Run the next part of this page's behaviour.
                         description: draft.moduleContact || draft.otherDocuments || '',
                         // Read or update a form selection.
-                        signatureDate: date.value,
+                        signatureDate: new Date().toISOString().slice(0, 10),
                         // Run the next part of this page's behaviour.
                         signatureFileName: chosen.name,
                         // Each listed lecturer receives a separate review notification in their dashboard.
