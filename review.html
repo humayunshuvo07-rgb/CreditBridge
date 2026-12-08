@@ -19,6 +19,7 @@
         <link rel="stylesheet" href="css/frontend-completion.css">
     <link rel="stylesheet" href="css/final-polish.css">
     <link rel="stylesheet" href="css/safety-ux.css">
+    <link rel="stylesheet" href="css/review-documents.css">
     <link rel="stylesheet" href="css/language.css"/>
 </head>
     <!-- Start content shown in the browser. -->
@@ -126,10 +127,10 @@
                                     <dt>Matriculation number</dt>
                                     <dd id="selectedMatriculation"></dd>
                                 </div>
-                                <!-- Email. -->
+                                <!-- Account username. -->
                                 <div class="review-item">
-                                    <dt>Email</dt>
-                                    <dd id="selectedEmail"></dd>
+                                    <dt>Username</dt>
+                                    <dd id="selectedUsername"></dd>
                                 </div>
                             </dl>
                         </section>
@@ -171,31 +172,11 @@
                             </dl>
                         </section>
 
-                        <!-- Supporting documents section. -->
-                        <section class="review-group" aria-label="Supporting documents">
+                        <!-- Each uploaded document is shown under its own category. -->
+                        <section class="review-group cb-review-documents" aria-label="Supporting documents">
                             <h3>Supporting documents</h3>
-                            <dl class="application-summary">
-                                <!-- Supporting document categories. -->
-                                <div class="review-item">
-                                    <dt>Supporting document categories</dt>
-                                    <dd id="selectedDocuments"></dd>
-                                </div>
-                                <!-- Module contact and course-description link. -->
-                                <div class="review-item">
-                                    <dt>Module contact and course-description link</dt>
-                                    <dd id="selectedContact"></dd>
-                                </div>
-                                <!-- Other documents. -->
-                                <div class="review-item">
-                                    <dt>Other documents</dt>
-                                    <dd id="selectedOtherDocuments"></dd>
-                                </div>
-                                <!-- Selected document files. -->
-                                <div class="review-item">
-                                    <dt>Selected document files</dt>
-                                    <dd id="selectedFiles"></dd>
-                                </div>
-                            </dl>
+                            <p class="cb-document-summary-note">Files are grouped by document type. Grade sheet and course description are required.</p>
+                            <div id="supportingDocumentList" class="cb-review-document-list" aria-live="polite"></div>
                         </section>
 
                         <!-- Requested THD recognition section. -->
@@ -338,9 +319,9 @@
                     // Run the next part of this page's behaviour.
                     selectedFullName: fullName,
                     // Run the next part of this page's behaviour.
-                    selectedMatriculation: student.number || '',
+                    selectedMatriculation: student.number || 'Not provided',
                     // Run the next part of this page's behaviour.
-                    selectedEmail: student.email || '',
+                    selectedUsername: student.username || (student.email && !student.email.includes('@') ? student.email : 'Not provided'),
                     // Run the next part of this page's behaviour.
                     selectedUniversity: draft.university,
                     // Run the next part of this page's behaviour.
@@ -354,18 +335,6 @@
                     // Run the next part of this page's behaviour.
                     selectedEcts: draft.ects,
                     // Run the next part of this page's behaviour.
-                    selectedDocuments: (draft.documentTypes || []).join('; '),
-                    // Run the next part of this page's behaviour.
-                    selectedContact: draft.moduleContact,
-                    // Run the next part of this page's behaviour.
-                    selectedOtherDocuments: draft.otherDocuments,
-                    // Run the next part of this page's behaviour.
-                    selectedFiles: Object.entries(draft.documentFileNames || {})
-                        // Continue the expression from the preceding line.
-                        .flatMap(([category, names]) => names.map(name => name))
-                        // Continue the expression from the preceding line.
-                        .join('; '),
-                    // Run the next part of this page's behaviour.
                     selectedTargetModule: draft.targetModule,
                     // Run the next part of this page's behaviour.
                     selectedModuleType: draft.moduleType
@@ -377,6 +346,92 @@
                     byId(id).textContent = value || 'Not provided';
                 // Finish this code block or expression.
                 }
+                // Render a separate card for every document type. Each filename is displayed
+                // only beneath the category to which the student uploaded it.
+                const documentCategories = [
+                    { key: 'gradeSheetFiles', title: 'Grade sheet', description: 'Copy of certificate of performance (grade sheet)', required: true },
+                    { key: 'moduleCatalogueFiles', title: 'Annotated module catalogue', description: '', required: false },
+                    { key: 'courseDescriptionFiles', title: 'Course description', description: 'Contact info of person(s) responsible for the module and a link to the course description', required: true },
+                    { key: 'otherSupportingFiles', title: 'Other supporting documents', description: '', required: false }
+                ];
+                // Prefer the saved module snapshot, when present, over the editable draft.
+                // On an application with multiple modules, the shared workflow displays
+                // each module's own files in its module card instead.
+                const currentModule = Array.isArray(draft.moduleEntries) && draft.moduleEntries.length === 1
+                    ? draft.moduleEntries[0] : draft;
+                const list = byId('supportingDocumentList');
+                const fileNamesByCategory = currentModule.documentFileNames || {};
+                const make = (tag, className, content) => {
+                    const element = document.createElement(tag);
+                    if (className) element.className = className;
+                    if (content !== undefined) element.textContent = content;
+                    return element;
+                };
+                documentCategories.forEach((category, index) => {
+                    const filenames = Array.isArray(fileNamesByCategory[category.key])
+                        ? fileNamesByCategory[category.key] : [];
+                    const visibleFiles = filenames.map((name, i) => ({name, i}))
+                        .filter(file => typeof file.name === 'string' && file.name.trim());
+                    const card = make('article', 'cb-review-document-card');
+                    const heading = make('div', 'cb-review-document-heading');
+                    const left = make('div', 'cb-review-document-identity');
+                    left.append(make('span', 'cb-review-document-number', String(index + 1)));
+                    const title = make('div', 'cb-review-document-title');
+                    title.append(make('strong', '', category.title));
+                    if (category.description && category.description !== category.title) {
+                        title.append(make('p', 'cb-review-document-description', category.description));
+                    }
+                    left.append(title);
+                    const requirement = make('span', 'cb-review-requirement ' +
+                        (category.required ? 'is-required' : 'is-optional'), category.required ? 'Required' : 'Optional');
+                    heading.append(left, requirement);
+                    card.append(heading);
+                    if (visibleFiles.length) {
+                        const files = make('div', 'cb-review-document-uploads');
+                        files.append(make('div', 'cb-review-file-heading', 'Uploaded files'));
+                        const ul = make('ul', 'cb-review-file-list');
+                        visibleFiles.forEach(({name: filename, i: fileIndex}) => {
+                            const item = make('li', 'cb-review-file-row');
+                            const name = make('span', 'cb-review-file-name', filename);
+                            const download = make('a', 'cb-review-download is-unavailable', 'Download');
+                            download.setAttribute('aria-label', 'Download ' + filename);
+                            download.setAttribute('aria-disabled', 'true');
+                            download.setAttribute('tabindex', '-1');
+                            item.append(name, download);
+                            ul.append(item);
+                            // The storage script loads below this inline script. Resolve
+                            // the file before any user click, then create its download URL.
+                            document.addEventListener('DOMContentLoaded', () => {
+                                window.CreditBridgeAttachments?.prepareReviewDownload(
+                                    download, student.id, currentModule, category.key, fileIndex);
+                            }, {once: true});
+                        });
+                        files.append(ul);
+                        card.append(files);
+                    } else {
+                        card.append(make('p', 'cb-review-empty ' + (category.required ? 'is-missing' : ''),
+                            category.required ? 'Required file missing' : 'No file uploaded'));
+                    }
+                    if (category.key === 'courseDescriptionFiles') {
+                        const contact = String(currentModule.description || draft.moduleContact || '').trim();
+                        if (contact) {
+                            const note = make('div', 'cb-review-document-extra');
+                            note.append(make('strong', '', 'Contact / course description link'));
+                            note.append(make('p', '', contact));
+                            card.append(note);
+                        }
+                    }
+                    if (category.key === 'otherSupportingFiles') {
+                        const description = String(currentModule.otherDocuments || draft.otherDocuments || '').trim();
+                        if (description) {
+                            const note = make('div', 'cb-review-document-extra');
+                            note.append(make('strong', '', 'Additional information'));
+                            note.append(make('p', '', description));
+                            card.append(note);
+                        }
+                    }
+                    list.append(card);
+                });
                 // Run this handler when the user interacts.
                 byId('nextToSignature').addEventListener('click', () => {
                     // Check a condition before continuing.
