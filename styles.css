@@ -44,6 +44,9 @@ header { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom:
 .links a { color: #243441; }
 .links a:hover, .links a[aria-current="page"] { color: var(--blue-dark); }
 .links a[aria-current="page"] { text-decoration: underline; text-underline-offset: 5px; }
+/* Student profile stays recognisable as a clickable link throughout the workflow. */
+.links a.cb-profile-link { color: var(--blue-dark); font-weight: 650; text-decoration: underline; text-underline-offset: 4px; white-space: normal; }
+.links a.cb-profile-link:hover { color: var(--blue); }
 
 /* Content containers and cards */
 .wrap { max-width: 1150px; margin: 0 auto; padding: 48px 26px; }
