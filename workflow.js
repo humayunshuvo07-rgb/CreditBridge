@@ -97,7 +97,7 @@
         'performance.html': [['moduleSws','sws'],['moduleEcts','ects']],
         'documents.html': [['moduleContact','moduleContact'],['otherDocumentText','otherDocuments']],
         'target-module.html': [['targetModuleName','targetModuleId']],
-        'signature.html': [['studentSignatureDate','studentSignatureDate']]
+        'signature.html': []
     };
     const saveVisible = () => {
         if (!isStudent || submissionCompleted) return;
@@ -207,8 +207,10 @@
             form.parentElement.insertBefore(note,form);
             const render = () => {
                 const entries=itemsFromDraft(readDraft());
-                note.innerHTML = `<strong>${entries.length} module${entries.length===1?'':'s'} saved in this application</strong>`+
-                    (entries.length ? `<ol class="cb-list">${entries.map((m,i)=>`<li class="cb-module"><strong>${esc(m.originalCourse || 'Previous course')}</strong> → ${esc(m.targetCourse || 'THD module')} <span class="cb-hint">(${esc(m.originalCredits)} ECTS)</span><div class="cb-toolbar"><button class="btn secondary" type="button" data-edit-saved="${i}">Edit</button><button class="btn danger" type="button" data-remove-saved="${i}">Remove</button></div></li>`).join('')}</ol>` : '<p class="muted">Your first selected course will appear here.</p>');
+                // Do not show an empty '0 modules saved' panel. Keep edit/remove controls for actual saved modules.
+                note.hidden = entries.length === 0;
+                note.innerHTML = entries.length ? `<strong>${entries.length} module${entries.length===1?'':'s'} saved in this application</strong>`+
+                    `<ol class="cb-list">${entries.map((m,i)=>`<li class="cb-module"><strong>${esc(m.originalCourse || 'Previous course')}</strong> → ${esc(m.targetCourse || 'THD module')} <span class="cb-hint">(${esc(m.originalCredits)} ECTS)</span><div class="cb-toolbar"><button class="btn secondary" type="button" data-edit-saved="${i}">Edit</button><button class="btn danger" type="button" data-remove-saved="${i}">Remove</button></div></li>`).join('')}</ol>` : '';
                 note.querySelectorAll('[data-edit-saved]').forEach(button=>button.addEventListener('click',async ()=>{
                     const state=readDraft(),i=Number(button.dataset.editSaved),m=state.moduleEntries?.[i];
                     if(!m)return;
@@ -272,6 +274,23 @@
             });
         }
     }
+    // Keep uploaded filenames grouped by category, even for applications with several modules.
+    const moduleDocumentsHtml = (module, moduleIndex) => {
+        const categories = [
+            ['gradeSheetFiles', 'Grade sheet'],
+            ['moduleCatalogueFiles', 'Annotated module catalogue'],
+            ['courseDescriptionFiles', 'Course description'],
+            ['otherSupportingFiles', 'Other supporting documents']
+        ];
+        return `<div class="cb-module-document-summary">${categories.map(([id, label]) => {
+            const filenames = Array.isArray(module.documentFileNames?.[id]) ? module.documentFileNames[id] : [];
+            const visible = filenames.map((name, i) => ({name, i})).filter(file => typeof file.name === 'string' && file.name.trim());
+            return `<div class="cb-module-document-line"><strong>${label}:</strong>${visible.length ?
+                `<ul class="cb-review-file-list">${visible.map(({name, i}) =>
+                    `<li class="cb-review-file-row"><span class="cb-review-file-name">${esc(name)}</span><a class="cb-review-download is-unavailable" aria-label="Download ${esc(name)}" aria-disabled="true" tabindex="-1" data-cb-module-index="${moduleIndex}" data-cb-file-type="${id}" data-cb-file-index="${i}">Download</a></li>`).join('')}</ul>`
+                : '<span>Not uploaded</span>'}</div>`;
+        }).join('')}</div>`;
+    };
     if (page === 'review.html' && isStudent) {
         const draft = readDraft();
         if (!itemsFromDraft(draft).length && draft.targetModule && draft.ects) {
@@ -280,15 +299,21 @@
         }
         const entries=itemsFromDraft(draft);
         const host=document.createElement('section');host.className='cb-strip';host.id='cbReviewModules';
-        host.innerHTML='<h2>Modules in this application</h2><div id="cbModuleList"></div><div class="cb-toolbar" id="cbModuleActions"></div>';
+        host.innerHTML='<h2>Modules in this application</h2><div id="cbModuleList"></div>';
         const target=$('nextToSignature');
         (target?.closest('.actions') || target?.parentElement)?.insertAdjacentElement('beforebegin',host);
         const render=()=>{
             const items=itemsFromDraft(readDraft());
             $('cbModuleList').innerHTML=items.length?`<ul class="cb-list">${items.map((m,i)=>`<li class="cb-module"><h3>${i+1}. ${esc(m.originalCourse)} → ${esc(m.targetCourse)}</h3><div class="cb-meta"><span>Previous: ${esc(m.originalCourseGerman || m.originalCourse)}</span><span>${esc(m.completedSemester||'')} ${esc(m.completedYear||'')} · ${esc(m.originalCredits)} ECTS / ${esc(m.sws)} SWS</span><span>${esc(m.moduleType)}</span></div>
                     <p class="cb-hint"><strong>Lecturers:</strong> ${esc(required(m).join(', '))}</p>
-                    <p class="cb-hint"><strong>Documents:</strong> ${esc(Object.values(m.documentFileNames||{}).flat().join(', ') || 'None')}</p>
+                    ${moduleDocumentsHtml(m, i)}
                     <div class="cb-toolbar"><button class="btn secondary" type="button" data-edit="${i}">Edit module</button><button class="btn danger" type="button" data-delete="${i}">Remove</button></div></li>`).join('')}</ul>`:'<p>No modules selected yet.</p>';
+            // Prepare links from actual per-module file contents, not filenames alone.
+            $('cbModuleList').querySelectorAll('[data-cb-module-index]').forEach(link => {
+                const module = items[Number(link.dataset.cbModuleIndex)];
+                attachments?.prepareReviewDownload(link, person.id, module,
+                    link.dataset.cbFileType, Number(link.dataset.cbFileIndex));
+            });
             $('cbModuleList').querySelectorAll('[data-edit]').forEach(button=>button.addEventListener('click',async ()=>{
                 const index=Number(button.dataset.edit), draft=readDraft(),m=draft.moduleEntries[index];
                 draft.editModuleIndex=index;
@@ -335,17 +360,6 @@
             catch (problem) { error(host, problem.message); return; }
             location.href='target-module.html';
         });
-        const add=document.createElement('a');add.className='btn secondary';add.textContent='+ Add module';add.href='module.html';
-        add.addEventListener('click',async (event)=>{
-            event.preventDefault();
-            if (attachments) await attachments.clearDraft(person.id);
-            const state=readDraft();
-            for(const field of ['moduleGerman','moduleEnglish','completedSemester','completedYear','sws','ects','targetModuleId','targetModule','targetModuleEcts','moduleType','documentTypes','documentFileNames','moduleContact','otherDocuments']) delete state[field];
-            delete state.editModuleIndex;
-            saveDraft(state);
-            location.href='module.html';
-        });
-        $('cbModuleActions').append(add);
         target?.addEventListener('click',event=>{
             event.stopImmediatePropagation();event.preventDefault();
             if(!itemsFromDraft(readDraft()).length){error(host,'Add at least one module before signing.');return;}
@@ -390,12 +404,19 @@
         form?.addEventListener('submit',async event=>{
             event.preventDefault();event.stopImmediatePropagation();removeError();
             if (form.dataset.submitting === 'true') return;
+            // Re-read the account so the name saved in step one is used for submission.
+            const identity = user();
+            if (!identity || !String(identity.firstName || '').trim() ||
+                !String(identity.lastName || '').trim() || !String(identity.number || '').trim()) {
+                error(form,'First name, last name and matriculation number are required. Open My profile to complete them before submission.');
+                return;
+            }
             const err=validateUploads();
             if(err){error(form,err);return;}
             const selected=$('studentSignatureFile')?.files[0];
-            const dated=$('studentSignatureDate')?.value;
+            const dated=new Date().toISOString().slice(0,10);
             if (selected && selected.size === 0) {error(form,'The signature file is empty.');return;}
-            if(!selected || !dated){error(form,'Enter the date and choose a signature file.');return;}
+            if(!selected){error(form,'Choose a signature file.');return;}
             const draft=readDraft();
             const modules=itemsFromDraft(draft);
             if(!draft.university || !draft.program || !modules.length){error(form,'Complete all application steps first.');return;}
@@ -429,10 +450,12 @@
             const message=$('signatureMessage');
             if(message){message.classList.remove('hidden');message.textContent='Saving your application…';message.setAttribute('role','status');}
             const db=getDB(),id=db.nextApplication++;
-            const studentName=[person.firstName,person.lastName].filter(Boolean).join(' ')||person.name||'';
+            const studentName=studentFullName(identity);
             const first=modules[0];
             const application={
-                id,studentId:person.id,fullName:studentName,matriculationNumber:person.number||'',studentEmail:person.email,
+                id,studentId:person.id,fullName:studentName,firstName:identity.firstName,lastName:identity.lastName,
+                matriculationNumber:identity.number||'',studentEmail:identity.email,
+                studentUsername:identity.username || (identity.email && !identity.email.includes('@') ? identity.email : ''),
                 institution:draft.university,program:draft.program,originalCourse:first.originalCourse,
                 originalCourseGerman:first.originalCourseGerman,originalCourseEnglish:first.originalCourseEnglish,
                 originalCredits:first.originalCredits,sws:first.sws,targetCourse:first.targetCourse,targetCredits:first.targetCredits,
@@ -539,6 +562,14 @@
         if (submitted) {
             const actions = document.querySelector('main .actions');
             if (actions) {
+                const summary = document.createElement('section');
+                summary.className = 'cb-submitted-identity';
+                summary.setAttribute('aria-label', 'Submitted student information');
+                const record = getDB().users.find(entry => entry.id === submitted.studentId);
+                summary.innerHTML = `<p><strong>Full name:</strong> ${esc(submitted.fullName || studentFullName(record))}</p>
+                    <p><strong>Matriculation number:</strong> ${esc(record?.number || submitted.matriculationNumber || '')}</p>
+                    <p><strong>Application ID:</strong> #${esc(submitted.id)}</p>`;
+                actions.insertAdjacentElement('beforebegin',summary);
                 const printLink = document.createElement('a');
                 printLink.className = 'btn secondary';
                 printLink.href = `print-application.html?id=${id}`;
@@ -612,7 +643,7 @@
         const staff=['employee-dashboard.html','lecturer-dashboard.html','exam-board-dashboard.html'].includes(page);
         if (!staff) {
             const applications=db.applications.filter(a=>a.studentId===person.id);
-            body.innerHTML=applications.length?applications.map(a=>`<tr><td>#${a.id}</td><td>${esc(a.originalCourse)}${getModules(a).length>1?` <small>(+${getModules(a).length-1} more)</small>`:''}</td><td>${esc(a.targetCourse)}</td><td><span class="tag ${a.status==='Approved'?'approved':a.status.includes('rejected')?'rejected':''}">${esc(a.status)}</span><div class="muted small">${getModules(a).filter(m=>approvals(m)===required(m).length).length}/${getModules(a).length} modules accepted by lecturers</div></td><td><a class="btn secondary" href="application.html?id=${a.id}">View</a></td></tr>`).join(''):'<tr><td colspan="5">No applications yet.</td></tr>';
+            body.innerHTML=applications.length?applications.map(a=>`<tr><td>#${a.id}</td><td>${esc(a.originalCourse)}${getModules(a).length>1?` <small>(+${getModules(a).length-1} more)</small>`:''}</td><td>${esc(a.targetCourse)}</td><td><span class="tag ${a.status==='Approved'?'approved':a.status.includes('rejected')?'rejected':''}">${esc(a.status)}</span><div class="muted small">${getModules(a).filter(m=>approvals(m)===required(m).length).length}/${getModules(a).length} modules accepted by lecturers</div></td><td><span class="cb-student-actions"><a class="btn secondary" href="application.html?id=${a.id}">View</a>${a.status==='Pending review'?`<button type="button" class="btn secondary" data-cancel="${esc(a.id)}">Withdraw</button>`:''}${['Rejected','Lecturer rejected'].includes(a.status)?`<button type="button" class="btn secondary" data-revise="${esc(a.id)}">Revise as draft</button>`:''}</span></td></tr>`).join(''):'<tr><td colspan="5">No applications yet.</td></tr>';
             // Display a dated history overview for every submitted student application.
             let historyPanel=$('studentHistoryOverview');
             if(!historyPanel){
@@ -673,7 +704,7 @@
             const owner=db.users.find(u=>u.id===a.studentId);
             const mayReview=lecturer?eligible(a,m,reviewer):index===0&&a.status==='Lecturer approved'&&allApproved(a);
             const reviewURL=lecturer?`lecturer-review.html?id=${a.id}&module=${index}`:`exam-board.html?id=${a.id}`;
-            return `<tr><td>#${a.id}</td><td>${esc(owner?.name||a.fullName)}</td><td>${esc(m.targetCourse)}<div class="muted small">${esc(m.originalCourse)}</div></td>
+            return `<tr><td>#${a.id}</td><td>${esc(studentFullName(owner)||a.fullName)}</td><td>${esc(m.targetCourse)}<div class="muted small">${esc(m.originalCourse)}</div></td>
                 <td><span class="tag">${esc(moduleStatus(m,a))}</span><div class="muted small">${approvals(m)}/${required(m).length} lecturers approved</div><details><summary>Reviewers</summary>${required(m).map(n=>`<div>${esc(n)}</div>`).join('')}</details></td>
                 <td><a class="btn secondary" href="application.html?id=${a.id}">View</a>${mayReview?` <a class="btn" href="${reviewURL}">Review</a>`:''}</td></tr>`;
         }).join(''):'<tr><td colspan="5">No modules in this category.</td></tr>';
@@ -685,6 +716,29 @@
         document.addEventListener('change',event=>{
             if(event.target?.id==='reviewerIdentity')setTimeout(dashboard,0);
         },true);
+    }
+    if (page === 'student-dashboard.html' && isStudent) {
+        $('applicationsBody')?.addEventListener('click', event => {
+            const withdraw = event.target.closest('[data-cancel]');
+            const revise = event.target.closest('[data-revise]');
+            if (!withdraw && !revise) return;
+            const id = Number((withdraw || revise).dataset.cancel || (withdraw || revise).dataset.revise);
+            const db=getDB();
+            const app=db.applications.find(a => a.id === id && a.studentId === person.id);
+            if (!app) return;
+            if (withdraw) {
+                if (app.status !== 'Pending review' || !confirm('Withdraw application #' + id + '? This cannot be undone.')) return;
+                app.status='Withdrawn';
+                historyEvent(app,'Application withdrawn',person.name || person.email,'Withdrawn by the student.');
+                setDB(db);dashboard();return;
+            }
+            if (!['Rejected','Lecturer rejected'].includes(app.status)) return;
+            if (!confirm('Create a new draft from application #' + id + '?')) return;
+            if (localStorage.getItem(draftKey) && !confirm('Replace your current draft?')) return;
+            const modules=getModules(app).map(m => ({...m,lecturerReviews:[],documentFileNames:{}}));
+            saveDraft({university:app.institution,program:app.program,moduleEntries:modules,lastPage:'review.html',revisionOf:id});
+            location.href='review.html';
+        });
     }
     // Print a complete application record. The browser's Save as PDF creates the PDF.
     if (page === 'print-application.html') {
@@ -740,9 +794,9 @@
             <p class="cb-print-status"><strong>Status:</strong> ${esc(app.status)} · <strong>Submitted:</strong> ${esc(dateValue(app.submittedAt || app.createdAt))}</p>
             <h2>Student details</h2>
             <dl class="cb-print-fields">
-                ${field('Full name', owner?.name || app.fullName)}
+                ${field('Full name', app.fullName || studentFullName(owner))}
                 ${field('Matriculation number', owner?.number || app.matriculationNumber)}
-                ${field('Email', owner?.email || app.studentEmail)}
+                ${field('Username', owner?.username || app.studentUsername || (app.studentEmail && !String(app.studentEmail).includes('@') ? app.studentEmail : 'Not provided'))}
                 ${field('Previous university', app.institution)}
                 ${field('THD programme', app.program)}
             </dl>
