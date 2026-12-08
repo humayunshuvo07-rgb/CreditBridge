@@ -111,6 +111,48 @@
         throw new Error('Missing stored document for ' + (module.targetCourse || 'course') + '. Edit this module and upload the file again.');
     }
   }
+  // Find the actual file corresponding to a Review-page filename. Never download a
+  // different file when names, order, or browser storage no longer match the draft.
+  async function getReviewFile(studentId, module, type, index) {
+    if (!TYPES.some(([id]) => id === type) || !module || !Number.isInteger(index)) return null;
+    const names = module.documentFileNames?.[type];
+    if (!Array.isArray(names) || index < 0 || index >= names.length) return null;
+    const key = module.documentStorageId
+      ? moduleKey(module.documentStorageId, type)
+      : (studentId != null ? draftKey(studentId, type) : null);
+    if (!key) return null;
+    const files = await read(key);
+    return matching(files, names) ? files[index] : null;
+  }
+  // Set a real download URL ahead of the click, which works with strict mobile
+  // browser user-gesture requirements. The link stays disabled if bytes are absent.
+  async function prepareReviewDownload(link, studentId, module, type, index) {
+    if (!link || link.dataset.cbDownloadState) return false;
+    link.dataset.cbDownloadState = 'loading';
+    link.removeAttribute('href');
+    link.setAttribute('aria-disabled', 'true');
+    link.setAttribute('tabindex', '-1');
+    link.classList.add('is-unavailable');
+    try {
+      const file = await getReviewFile(studentId, module, type, index);
+      if (!file) throw new Error('Stored file is missing');
+      const url = URL.createObjectURL(file);
+      link.href = url;
+      link.download = file.name;
+      link.dataset.cbDownloadState = 'ready';
+      link.removeAttribute('aria-disabled');
+      link.removeAttribute('tabindex');
+      link.classList.remove('is-unavailable');
+      // Do not revoke before a user clicks; free the object URL on page exit.
+      window.addEventListener('pagehide', () => URL.revokeObjectURL(url), {once:true});
+      return true;
+    } catch (_) {
+      link.dataset.cbDownloadState = 'unavailable';
+      link.title = 'This file is unavailable in this browser. Re-upload it in the document step.';
+      link.textContent = 'Unavailable';
+      return false;
+    }
+  }
   // Earlier versions saved actual files under the draft key, but only filenames on
   // submission. Recover old single-module requests where the original bytes remain.
   async function recoverLegacy(application, module) {
@@ -215,5 +257,5 @@
     note.textContent = 'Demo mode: files are available in the same browser and website origin. Cross-device access requires a secure server and file storage.';
     container.append(note);
   }
-  window.CreditBridgeAttachments = {TYPES, newId, read, write, snapshot, restore, clearDraft, removeModule, validateModule, render};
+  window.CreditBridgeAttachments = {TYPES, newId, read, write, snapshot, restore, clearDraft, removeModule, validateModule, render, getReviewFile, prepareReviewDownload};
 })();
