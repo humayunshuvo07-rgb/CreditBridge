@@ -40,7 +40,7 @@
   if (!input || !checked || !list || !error) return;
   if (contact) contact.value = draft.moduleContact || '';
   if (other) other.value = draft.otherDocuments || '';
-  checked.checked = isMandatory || (draft.documentTypes || []).includes(names[index]);
+  checked.checked = isMandatory || Boolean((draft.documentFileNames || {})[ids[index]]?.length);
   if (isMandatory) checked.disabled = true;
 
   // The file input cannot be prefilled after a page reload. Keep actual File objects
@@ -231,6 +231,9 @@
   function render() {
     list.replaceChildren();
     const actual = selectedFiles();
+    // Blue means a real file has been selected, not that an empty checkbox was ticked.
+    checked.checked = isMandatory || actual.length > 0;
+    document.querySelector('.doc-option')?.classList.toggle('has-file', actual.length > 0);
     const filenames = actual.length ? actual.map(file => file.name) : savedNames();
     for (let i = 0; i < filenames.length; i++) {
       const item = document.createElement('li');
@@ -350,13 +353,20 @@
     }
     const issue = validate();
     if (issue) { show(issue); return; }
-    if (selectedFiles().length) checked.checked = true;
+    checked.checked = isMandatory || selectedFiles().length > 0;
     // Do not treat a legacy filename as an uploaded document.
     if (checked.checked && !selectedFiles().length) {
       show(isMandatory && !savedNames().length
         ? 'This document is required. Upload at least one file to continue.'
         : 'Please select the document again. Only its filename was saved in the older version.');
       return;
+    }
+    if (!isMandatory && !selectedFiles().length) {
+      checked.checked = false;
+      draft.documentFileNames ||= {};
+      draft.documentFileNames[ids[index]] = [];
+      manualFiles = [];
+      queueFiles([]);
     }
     save();
     const persisted = await pendingWrite;
@@ -402,14 +412,6 @@
     save();
     render();
     show('');
-  });
-  checked.addEventListener('change', () => {
-    if (isMandatory) checked.checked = true;
-    if (!checked.checked) { input.value = ''; manualFiles = []; queueFiles([]); }
-    save();
-    render();
-    show(checked.checked && !selectedFiles().length
-      ? 'Choose a document to complete this selected category.' : '');
   });
   document.getElementById('documentStepForm').addEventListener('submit', event => {
     event.preventDefault(); advance(false);
