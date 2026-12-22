@@ -1,0 +1,13 @@
+/* Shared student / lecturer / examination-board attachment view. */
+.cb-submitted-documents { margin: 22px 0; padding: 20px; background: #f4faff; border: 1px solid #c9e3f2; border-radius: 10px; }
+.cb-submitted-documents > h2 { margin: 0 0 18px; font-size: 1.25rem; }
+.cb-submitted-module { padding: 15px 0; border-top: 1px solid #d5e7f2; }
+.cb-submitted-module h3 { margin: 0 0 12px; font-size: 1.02rem; }
+.cb-submitted-module h4 { font-size: .94rem; margin: 15px 0 9px; }
+.cb-submitted-file-list { margin: 0; padding: 0; list-style: none; }
+.cb-submitted-file-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px 18px; padding: 10px 0; border-bottom: 1px solid #e0eaf2; overflow-wrap: anywhere; }
+.cb-submitted-file-list li span:first-child { flex: 1 1 200px; }
+.cb-file-new-tab { flex: 0 0 auto; white-space: normal; }
+.cb-file-new-tab:disabled { opacity: .5; cursor: not-allowed; }
+.cb-file-unavailable { flex: 1 0 100%; font-size: 0.83rem; color: #a23337; }
+@media (max-width: 550px) { .cb-submitted-documents { padding: 13px; } .cb-file-new-tab { width: 100%; } }

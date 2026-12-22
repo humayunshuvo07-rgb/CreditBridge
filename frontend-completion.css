@@ -1,0 +1,17 @@
+/* Shared improvements: accessible fields, responsive management and print. */
+.cb-complete-card {max-width:1100px;margin:20px auto;padding:22px;border:1px solid #e0e6ec;border-radius:14px;background:#fff;color:#172233;}
+.cb-complete-card h2 {margin:0 0 14px;font-size:1.2rem;}
+.cb-complete-card input[type="search"],.cb-semester-field input,.cb-semester-field select {width:100%;max-width:520px;min-height:44px;border:1px solid #9ba8b7;border-radius:8px;padding:10px;background:#fff;color:#172233;}
+.cb-complete-card label,.cb-semester-field label {display:block;margin:8px 0;font-weight:600;}
+.cb-complete-results {margin-top:16px;}
+.cb-manage-row {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;border-top:1px solid #e5e9ee;padding:16px 0;}
+.cb-manage-actions {display:flex;gap:8px;flex-wrap:wrap;}
+.cb-semester-field {display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:18px 0;}
+.cb-semester-field label:first-child {grid-column:1/-1;}
+.cb-semester-field select {grid-column:1/-1;}
+.cb-workload {font-weight:700;margin:14px 0 0;}
+.cb-complete-feedback {padding:10px 14px;background:#e8f2ff;border-radius:6px;}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible {outline:3px solid #246bc9;outline-offset:2px;}
+tr[hidden] {display:none!important;}
+@media(max-width:640px) {.cb-complete-card{margin:16px 8px;padding:16px}.cb-manage-row{align-items:stretch}.cb-manage-actions .btn{flex:1;text-align:center}.cb-semester-field{grid-template-columns:1fr}}
+@media print {.cb-complete-card,.cb-manage-actions {display:none!important}}
