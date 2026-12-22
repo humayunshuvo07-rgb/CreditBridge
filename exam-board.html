@@ -1,0 +1,126 @@
+<!DOCTYPE html> <!-- HTML5 page -->
+<html lang="en"> <!-- English language -->
+<head> <!-- Document settings -->
+    <meta charset="utf-8"> <!-- Character encoding -->
+    <meta name="viewport" content="width=device-width, initial-scale=1"> <!-- Responsive page -->
+    <title>Examination board | CreditBridge</title> <!-- Tab title -->
+    <link rel="stylesheet" href="css/styles.css">
+    <!-- Shared application workflow components. -->
+    <link rel="stylesheet" href="css/workflow.css"> <!-- Existing stylesheet -->
+    <link rel="stylesheet" href="css/frontend-completion.css">
+    <link rel="stylesheet" href="css/final-polish.css">
+    <link rel="stylesheet" href="css/language.css"/>
+    <link rel="stylesheet" href="css/submitted-documents.css">
+</head>
+<body> <!-- Visible content -->
+    <header> <!-- Navigation -->
+        <nav class="nav"> <!-- Main navigation -->
+            <a class="brand" href="index.html">CREDIT<b>BRIDGE.</b></a> <!-- Logo -->
+            <div class="links"> <!-- Page links -->
+                <a href="index.html">Home</a> <!-- Homepage -->
+                <a href="exam-board-dashboard.html">Dashboard</a> <!-- Employee dashboard -->
+                <span id="employeeName" class="muted small"></span> <!-- Signed-in employee -->
+                <a href="#" id="employeeLogout">Logout</a> <!-- Sign out -->
+            </div> <!-- End links -->
+        </nav> <!-- End navigation -->
+    </header> <!-- End header -->
+    <main class="wrap section"> <!-- Page content -->
+        <p><a href="exam-board-dashboard.html">← Back to dashboard</a></p> <!-- Return link -->
+        <section class="card" style="max-width:860px;margin:26px auto;padding:28px"> <!-- Form container -->
+            <!-- Examination board -->
+            <div class="eyebrow">EXAMINATION BOARD</div> <!-- Section label -->
+            <h1>Examination board confirmation</h1> <!-- Page heading -->
+            <p id="applicationSummary" class="muted">Select an application from the dashboard.</p> <!-- Application ID -->
+            <form id="boardForm"> <!-- Board confirmation form -->
+                <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px"> <!-- Form fields -->
+                    <div> <!-- Date field -->
+                        <label for="boardDate">Date</label> <!-- Date label -->
+                        <input id="boardDate" type="date" required> <!-- Date input -->
+                    </div> <!-- End date -->
+                    <div> <!-- Signature field -->
+                        <label for="boardSignature">Signature of the chairman of the examination board</label> <!-- Signature label -->
+                        <input id="boardSignature" type="file" accept=".jpg,.jpeg,.png,.pdf" required> <!-- Signature upload -->
+                    </div> <!-- End signature -->
+                </div> <!-- End fields -->
+                <p id="boardNotice" class="muted" aria-live="polite"></p> <!-- Result message -->
+                <div class="actions" style="margin-top:20px"> <!-- Navigation -->
+                    <a class="btn secondary" href="exam-board-dashboard.html">← Back</a> <!-- Dashboard -->
+                    <button class="btn" type="submit">Save confirmation</button> <!-- Save -->
+                </div> <!-- End navigation -->
+            </form> <!-- End form -->
+        </section> <!-- End form container -->
+    </main> <!-- End content -->
+    <script src="js/app.js"></script> <!-- Existing shared functionality -->
+    <script> <!-- Employee page interaction -->
+        // Access the signed-in employee.
+        const staff = user();
+        if (!staff || !['lecturer','admin'].includes(staff.role)) {
+            location.replace('login.html?role=employee');
+        } else {
+            document.getElementById('employeeName').textContent =
+                [staff.firstName, staff.lastName].filter(Boolean).join(' ') || staff.name || staff.email;
+        }
+        // Return to the login screen after logout.
+        document.getElementById('employeeLogout').addEventListener('click', function (event) {
+            event.preventDefault();
+            sessionStorage.removeItem('creditbridge_uid');
+            location.href = 'login.html';
+        });
+        // Read the selected application identifier from the address.
+        const applicationId = new URLSearchParams(location.search).get('id');
+        const allApplications = getDB().applications;
+        const selectedApplication = allApplications.find(item => String(item.id) === String(applicationId));
+        const infoLabel = document.getElementById('applicationSummary');
+        if (selectedApplication && infoLabel) {
+            infoLabel.textContent = 'Application #' + selectedApplication.id;
+        }
+        // The examination board handles lecturer-approved applications.
+        if (staff && staff.role !== 'admin') location.replace('exam-board-dashboard.html');
+        if (staff && staff.role === 'admin' && (!selectedApplication || (selectedApplication.status !== 'Lecturer approved' || !hasAllLecturerApprovals(selectedApplication)))) {
+            infoLabel.textContent = 'No lecturer-approved application selected.';
+            document.getElementById('boardForm').hidden = true;
+        }
+        // Save the examination board's date and signature filename.
+        document.getElementById('boardForm').addEventListener('submit', function (event) {
+            event.preventDefault();
+            const notice = document.getElementById('boardNotice');
+            if (!staff || staff.role !== 'admin' || !selectedApplication || (selectedApplication.status !== 'Lecturer approved' || !hasAllLecturerApprovals(selectedApplication))) { notice.textContent = 'Select a lecturer-approved application.'; return; }
+            const db = getDB();
+            const item = db.applications.find(entry => String(entry.id) === String(applicationId));
+            if (!item) return;
+            if (!item || (item.status !== 'Lecturer approved' || !hasAllLecturerApprovals(item))) { notice.textContent = 'This application cannot be confirmed.'; return; }
+            const file = document.getElementById('boardSignature').files[0];
+            if (!file || !/\.(jpe?g|png|pdf)$/i.test(file.name) ||
+                (file.type && !['image/jpeg','image/png','application/pdf'].includes(file.type))) {
+                notice.textContent = 'Choose a JPG, PNG or PDF signature.';
+                return;
+            }
+            item.examBoardConfirmation = {
+                date: document.getElementById('boardDate').value,
+                signatureFileName: document.getElementById('boardSignature').files[0]?.name || '',
+                reviewer: staff.name || staff.email
+            };
+            item.status = 'Approved';
+            if (!Array.isArray(item.decisions)) item.decisions = [];
+            item.decisions.push({
+                by: staff.name || staff.email,
+                action: 'Approved',
+                comment: 'Examination board confirmation signed.',
+                date: document.getElementById('boardDate').value
+            });
+            setDB(db);
+            location.href = 'exam-board-dashboard.html';
+        });
+
+    </script> <!-- End interaction -->
+    <!-- Shared improvements: form help, progress, module search, and accessibility. -->
+    <script src="js/ui-enhancements.js"></script>
+    <!-- Shared multi-module, draft, and decision workflow. -->
+    <script src="js/attachment-store.js"></script>
+    <script src="js/workflow.js"></script>
+    <!-- Shared frontend controls and application management. -->
+    <script src="js/frontend-completion.js"></script>
+    <script src="js/final-polish.js"></script>
+    <script src="js/language.js"></script>
+</body> <!-- End visible content -->
+</html> <!-- End document -->

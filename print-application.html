@@ -1,0 +1,39 @@
+<!DOCTYPE html> <!-- Use the HTML5 document standard. -->
+<html lang="en"> <!-- Set the document language to English. -->
+<head> <!-- Configure the browser page. -->
+    <meta charset="utf-8"> <!-- Display Unicode characters correctly. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1"> <!-- Fit mobile screens. -->
+    <title>Application summary | CreditBridge</title> <!-- Browser tab title. -->
+    <link rel="stylesheet" href="css/styles.css"> <!-- Load the shared CreditBridge design. -->
+    <link rel="stylesheet" href="css/workflow.css"> <!-- Load print and application styles. -->
+    <link rel="stylesheet" href="css/frontend-completion.css">
+    <link rel="stylesheet" href="css/final-polish.css">
+    <link rel="stylesheet" href="css/language.css"/>
+</head> <!-- End browser settings. -->
+<body> <!-- Begin the visible application page. -->
+    <header class="cb-no-print"> <!-- Hide the navigation on printed copies. -->
+        <nav class="nav"> <!-- Shared website navigation. -->
+            <a class="brand" href="index.html">CREDIT<b>BRIDGE.</b></a> <!-- Link to the homepage. -->
+            <div class="links"> <!-- Group the dashboard links. -->
+                <a href="student-dashboard.html">Student dashboard</a> <!-- Return to Student Dashboard. -->
+                <a href="dashboard.html">Employee dashboard</a> <!-- Return to Employee Dashboard. -->
+            </div> <!-- End the dashboard links. -->
+        </nav> <!-- End navigation. -->
+    </header> <!-- End the printable page's header. -->
+    <main> <!-- Main application summary content. -->
+        <div class="cb-paper"> <!-- Print-friendly content container. -->
+            <div class="cb-toolbar cb-no-print"> <!-- On-screen printing controls. -->
+                <button id="cbPrintButton" class="btn" type="button">Print / Save as PDF</button> <!-- Open browser print dialog. -->
+                <button class="btn secondary" type="button" onclick="history.back()">Back</button> <!-- Return to previous page. -->
+            </div> <!-- End printing controls. -->
+            <article id="cbPrintBody" aria-live="polite">Loading application...</article> <!-- Summary filled by JavaScript. -->
+        </div> <!-- End print-friendly content. -->
+    </main> <!-- End main content. -->
+    <script src="js/app.js"></script> <!-- Load saved local application data and shared utilities. -->
+    <script src="js/workflow.js"></script> <!-- Render the selected application and printing action. -->
+    <!-- Shared frontend controls and application management. -->
+    <script src="js/frontend-completion.js"></script>
+    <script src="js/final-polish.js"></script>
+    <script src="js/language.js"></script>
+</body> <!-- End visible content. -->
+</html> <!-- End the document. -->

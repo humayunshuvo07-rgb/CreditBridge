@@ -1,0 +1,183 @@
+<!DOCTYPE html> <!-- HTML5 page -->
+<html lang="en"> <!-- English language -->
+<head> <!-- Document settings -->
+    <meta charset="utf-8"> <!-- Character encoding -->
+    <meta name="viewport" content="width=device-width, initial-scale=1"> <!-- Responsive page -->
+    <title>Lecturer review | CreditBridge</title> <!-- Tab title -->
+    <link rel="stylesheet" href="css/styles.css">
+    <!-- Shared application workflow components. -->
+    <link rel="stylesheet" href="css/workflow.css"> <!-- Existing stylesheet -->
+    <link rel="stylesheet" href="css/frontend-completion.css">
+    <link rel="stylesheet" href="css/final-polish.css">
+    <link rel="stylesheet" href="css/language.css"/>
+    <link rel="stylesheet" href="css/submitted-documents.css">
+</head>
+<body> <!-- Visible content -->
+    <header> <!-- Navigation -->
+        <nav class="nav"> <!-- Main navigation -->
+            <a class="brand" href="index.html">CREDIT<b>BRIDGE.</b></a> <!-- Logo -->
+            <div class="links"> <!-- Page links -->
+                <a href="index.html">Home</a> <!-- Homepage -->
+                <a href="lecturer-dashboard.html">Dashboard</a> <!-- Employee dashboard -->
+                <span id="employeeName" class="muted small"></span> <!-- Signed-in employee -->
+                <a href="#" id="employeeLogout">Logout</a> <!-- Sign out -->
+            </div> <!-- End links -->
+        </nav> <!-- End navigation -->
+    </header> <!-- End header -->
+    <main class="wrap section"> <!-- Page content -->
+        <p><a href="lecturer-dashboard.html">← Back to dashboard</a></p> <!-- Return link -->
+        <section class="card" style="max-width:860px;margin:26px auto;padding:28px"> <!-- Form container -->
+            <!-- Lecturer review -->
+            <div class="eyebrow">LECTURER REVIEW</div> <!-- Section label -->
+            <h1>Recognition decision</h1> <!-- Page heading -->
+            <p id="applicationSummary" class="muted">Select an application from the dashboard.</p>
+            <p class="muted" id="assignedLecturers"></p> <!-- All assigned reviewers --> <!-- Application ID -->
+            <form id="lecturerDecisionForm"> <!-- Decision form -->
+                <div style="margin:20px 0"> <!-- Decision choices -->
+                    <label style="display:block;margin-bottom:12px"> <!-- Recognized option -->
+                        <input type="radio" name="decision" value="recognized" required> Recognized with the grade:
+                    </label> <!-- End option -->
+                    <input type="text" id="recognitionGrade" placeholder="Grade (e.g. 1.7)" style="max-width:260px"> <!-- Grade field -->
+                    <label style="display:block;margin:18px 0 12px"> <!-- Not recognized option -->
+                        <input type="radio" name="decision" value="not-recognized" required> Not recognized. Reason:
+                    </label> <!-- End option -->
+                    <textarea id="rejectionReason" rows="3" placeholder="Enter the reason"></textarea> <!-- Rejection reason -->
+                </div> <!-- End choices -->
+                <label style="display:flex;gap:10px;align-items:flex-start;margin-bottom:20px"> <!-- Completeness check -->
+                    <input id="documentsChecked" type="checkbox" required> <!-- Required confirmation -->
+                    <strong>The documents have been checked for completeness by the lecturer.</strong> <!-- Confirmation text -->
+                </label> <!-- End check -->
+                <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px"> <!-- Date and signature -->
+                    <div> <!-- Date field -->
+                        <label for="lecturerDate">Date</label> <!-- Date label -->
+                        <input id="lecturerDate" type="date" required> <!-- Date input -->
+                    </div> <!-- End date -->
+                    <div> <!-- Signature field -->
+                        <label for="lecturerSignature">Signature of the lecturer</label> <!-- Signature label -->
+                        <input id="lecturerSignature" type="file" accept=".jpg,.jpeg,.png,.pdf" required> <!-- File input -->
+                    </div> <!-- End signature -->
+                </div> <!-- End fields -->
+                <p id="reviewNotice" class="muted" aria-live="polite"></p> <!-- Message -->
+                <div class="actions" style="margin-top:20px"> <!-- Actions -->
+                    <a class="btn secondary" href="lecturer-dashboard.html">Back</a> <!-- Return -->
+                    <button class="btn" type="submit">Save decision</button> <!-- Save -->
+
+                </div> <!-- End actions -->
+            </form> <!-- End decision form -->
+        </section> <!-- End form container -->
+    </main> <!-- End content -->
+    <script src="js/app.js"></script> <!-- Existing shared functionality -->
+    <script> <!-- Employee page interaction -->
+        // Access the signed-in employee.
+        const staff = user();
+        if (!staff || !['lecturer','admin'].includes(staff.role)) {
+            location.replace('login.html?role=employee');
+        } else {
+            document.getElementById('employeeName').textContent =
+                [staff.firstName, staff.lastName].filter(Boolean).join(' ') || staff.name || staff.email;
+        }
+        // Return to the login screen after logout.
+        document.getElementById('employeeLogout').addEventListener('click', function (event) {
+            event.preventDefault();
+            sessionStorage.removeItem('creditbridge_uid');
+            location.href = 'login.html';
+        });
+        // Read the selected application identifier from the address.
+        const applicationId = new URLSearchParams(location.search).get('id');
+        const allApplications = getDB().applications;
+        const selectedApplication = allApplications.find(item => String(item.id) === String(applicationId));
+        const infoLabel = document.getElementById('applicationSummary');
+        if (selectedApplication && infoLabel) {
+            infoLabel.textContent = 'Application #' + selectedApplication.id + ' · Reviewing as ' + chosenReviewer() + ' · ' + lecturerProgress(selectedApplication).approved + '/' + lecturerProgress(selectedApplication).required.length + ' approvals';
+            document.getElementById('assignedLecturers').textContent = 'Assigned: ' + reviewerList().filter(n => lecturerProgress(selectedApplication).required.includes(n)).join(', ');
+        }
+        // Only lecturers may make decisions on pending requests.
+        if (staff && staff.role !== 'lecturer') location.replace('lecturer-dashboard.html');
+        if (staff && staff.role === 'lecturer' && (!selectedApplication || !canLecturerReview(selectedApplication))) {
+            infoLabel.textContent = 'No application assigned to this reviewer, or a decision is already recorded.';
+            document.getElementById('lecturerDecisionForm').hidden = true;
+        }
+        // Enable the appropriate field for the selected decision.
+        const gradeInput = document.getElementById('recognitionGrade');
+        const reasonInput = document.getElementById('rejectionReason');
+        document.querySelectorAll('input[name="decision"]').forEach(input => {
+            input.addEventListener('change', () => {
+                const recognition = document.querySelector('input[name="decision"]:checked')?.value === 'recognized';
+                gradeInput.disabled = !recognition;
+                reasonInput.disabled = recognition;
+                gradeInput.required = recognition;
+                reasonInput.required = !recognition;
+            });
+        });
+        gradeInput.disabled = true;
+        reasonInput.disabled = true;
+        // Require grade or reason depending on the selected outcome.
+        document.getElementById('lecturerDecisionForm').addEventListener('submit', function (event) {
+            event.preventDefault();
+            const decision = document.querySelector('input[name="decision"]:checked')?.value;
+            const grade = document.getElementById('recognitionGrade').value.trim();
+            const reason = document.getElementById('rejectionReason').value.trim();
+            const notice = document.getElementById('reviewNotice');
+            if (decision === 'recognized' && !grade) { notice.textContent = 'Enter the recognition grade.'; return; }
+            if (decision === 'not-recognized' && !reason) { notice.textContent = 'Enter the reason.'; return; }
+            if (!staff || staff.role !== 'lecturer' || !selectedApplication || !canLecturerReview(selectedApplication)) { notice.textContent = 'Select a pending application.'; return; }
+            // Store the written decision and signature filename in the existing application record.
+            const db = getDB();
+            const item = db.applications.find(entry => String(entry.id) === String(applicationId));
+            if (!item) return;
+            if (!item || !canLecturerReview(item)) { notice.textContent = 'This request is no longer pending.'; return; }
+            const file = document.getElementById('lecturerSignature').files[0];
+            if (!file || !/\.(jpe?g|png|pdf)$/i.test(file.name) ||
+                (file.type && !['image/jpeg','image/png','application/pdf'].includes(file.type))) {
+                notice.textContent = 'Choose a JPG, PNG or PDF signature.';
+                return;
+            }
+            // Each person receives an independent decision; no one can approve twice.
+            const reviewer = chosenReviewer();
+            const entry = {
+                reviewer,
+                decision,
+                grade: decision === 'recognized' ? grade : '',
+                reason: decision === 'not-recognized' ? reason : '',
+                documentsChecked: true,
+                date: document.getElementById('lecturerDate').value,
+                signatureFileName: file.name
+            };
+            if (!Array.isArray(item.lecturerReviews)) item.lecturerReviews = [];
+            item.lecturerReviews.push(entry);
+            if (Array.isArray(item.reviewNotifications)) {
+                const alert = item.reviewNotifications.find(message => message.reviewer === reviewer);
+                if (alert) alert.acknowledged = true;
+            }
+            const progress = lecturerProgress(item);
+            if (decision === 'not-recognized') {
+                item.status = 'Lecturer rejected';
+            } else if (progress.approved === progress.required.length) {
+                item.status = 'Lecturer approved';
+                item.lecturerDecision = entry;
+            } else {
+                item.status = 'Pending review';
+            }
+            if (!Array.isArray(item.decisions)) item.decisions = [];
+            item.decisions.push({
+                by: reviewer,
+                action: decision === 'recognized' ? 'Recognized' : 'Not recognized',
+                comment: decision === 'recognized' ? 'Grade: ' + grade : reason,
+                date: entry.date
+            });
+            setDB(db);
+            location.href = 'lecturer-dashboard.html';
+        });
+
+    </script> <!-- End interaction -->
+    <!-- Shared improvements: form help, progress, module search, and accessibility. -->
+    <script src="js/ui-enhancements.js"></script>
+    <!-- Shared multi-module, draft, and decision workflow. -->
+    <script src="js/attachment-store.js"></script>
+    <script src="js/workflow.js"></script>
+    <!-- Shared frontend controls and application management. -->
+    <script src="js/frontend-completion.js"></script>
+    <script src="js/final-polish.js"></script>
+    <script src="js/language.js"></script>
+</body> <!-- End visible content -->
+</html> <!-- End document -->
