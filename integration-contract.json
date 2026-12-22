@@ -1,0 +1,101 @@
+{
+  "schemaVersion": "1.0.0",
+  "note": "Draft integration contract. Proposed field names; must be agreed with backend developer.",
+  "application": {
+    "id": "string",
+    "studentId": "string",
+    "student": {
+      "fullName": "string",
+      "matriculationNumber": "string",
+      "email": "string"
+    },
+    "university": "string",
+    "program": "IE | ESE",
+    "status": "draft | submitted | lecturer_review | lecturer_rejected | board_review | approved | withdrawn",
+    "modules": [
+      {
+        "moduleId": "string",
+        "sourceCourse": "string",
+        "targetCourse": "string",
+        "ects": 0,
+        "sws": 0,
+        "assignedLecturerIds": [
+          "string"
+        ],
+        "lecturerReviews": [
+          {
+            "lecturerId": "string",
+            "decision": "approved | rejected",
+            "grade": "string|null",
+            "reason": "string|null",
+            "signedAt": "ISO-8601|null",
+            "signatureFileId": "string|null"
+          }
+        ]
+      }
+    ],
+    "documents": [
+      {
+        "documentType": "string",
+        "fileId": "string",
+        "fileName": "string",
+        "mimeType": "string"
+      }
+    ],
+    "studentSignature": {
+      "signedAt": "ISO-8601",
+      "fileId": "string"
+    },
+    "boardDecision": {
+      "approved": true,
+      "signedAt": "ISO-8601",
+      "signatureFileId": "string"
+    },
+    "history": [
+      {
+        "event": "string",
+        "actorId": "string",
+        "occurredAt": "ISO-8601",
+        "moduleId": "string|null"
+      }
+    ]
+  },
+  "proposedOperations": [
+    {
+      "method": "POST",
+      "path": "/api/applications",
+      "purpose": "Submit application"
+    },
+    {
+      "method": "GET",
+      "path": "/api/applications/{id}",
+      "purpose": "Read application"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/drafts/{id}",
+      "purpose": "Save draft"
+    },
+    {
+      "method": "POST",
+      "path": "/api/files",
+      "purpose": "Upload files"
+    },
+    {
+      "method": "POST",
+      "path": "/api/modules/{id}/reviews",
+      "purpose": "Lecturer decision"
+    },
+    {
+      "method": "POST",
+      "path": "/api/applications/{id}/board-decision",
+      "purpose": "Final board decision"
+    }
+  ],
+  "securityNotes": [
+    "Backend must validate user identity and role on every operation.",
+    "Backend must check file types and sizes independently of the frontend.",
+    "Never trust assigned lecturer IDs or status fields supplied by a browser.",
+    "Never store passwords in localStorage for a real deployment."
+  ]
+}
